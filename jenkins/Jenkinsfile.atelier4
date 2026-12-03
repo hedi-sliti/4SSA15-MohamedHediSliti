@@ -1,0 +1,89 @@
+// Atelier 4 - Automatisation du processus CD avec Jenkinsfile
+// Git -> Jenkins -> Build & Test Maven -> Docker Build -> Docker Push
+//     -> Deploiement MySQL -> Deploiement backend-app -> Verification avec logs
+pipeline {
+    agent any
+    tools {
+        jdk 'JAVA_HOME'
+        maven 'M2_HOME'
+    }
+    environment {
+        REGISTRY      = 'localhost:5000'                 // registre Docker prive (conteneur registry:2)
+        IMAGE         = 'backend-app'
+        NETWORK       = 'devops-net'
+        DB_NAME       = 'gestion_projets_db'
+    }
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Build & Test Maven') {
+            steps { sh 'mvn -B clean package' }
+            post {
+                always { junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml' }
+            }
+        }
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t ${IMAGE}:latest .'
+                sh 'docker tag ${IMAGE}:latest ${REGISTRY}/${IMAGE}:latest'
+            }
+        }
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'registry-credentials',
+                                                  usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+                    sh 'echo "$REG_PASS" | docker login ${REGISTRY} -u "$REG_USER" --password-stdin'
+                    sh 'docker push ${REGISTRY}/${IMAGE}:latest'
+                }
+            }
+        }
+        stage('Deploiement MySQL') {
+            steps {
+                sh '''
+                  docker network inspect ${NETWORK} >/dev/null 2>&1 || docker network create ${NETWORK}
+                  if [ -z "$(docker ps -q -f name=^mysql$)" ]; then
+                    docker rm -f mysql 2>/dev/null || true
+                    docker run -d --name mysql --network ${NETWORK} \
+                      -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=${DB_NAME} \
+                      -v mysql_cd_data:/var/lib/mysql \
+                      mysql:8.0 --innodb-buffer-pool-size=64M --performance-schema=OFF
+                  fi
+                  for i in $(seq 1 30); do
+                    docker exec mysql mysqladmin ping -h localhost -proot --silent && break
+                    sleep 3
+                  done
+                '''
+            }
+        }
+        stage('Deploiement backend-app') {
+            steps {
+                sh '''
+                  docker stop backend-app 2>/dev/null || true
+                  docker rm backend-app 2>/dev/null || true
+                  docker pull ${REGISTRY}/${IMAGE}:latest
+                  docker run -d --name backend-app --network ${NETWORK} -p 8083:8080 \
+                    -e SPRING_DATASOURCE_URL="jdbc:mysql://mysql:3306/${DB_NAME}?createDatabaseIfNotExist=true" \
+                    -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root \
+                    ${REGISTRY}/${IMAGE}:latest
+                '''
+            }
+        }
+        stage('Verification') {
+            steps {
+                sh 'docker ps --filter name=mysql --filter name=backend-app'
+                sh '''
+                  for i in $(seq 1 40); do
+                    docker logs backend-app 2>&1 | grep -q "Started BackendApplication" && break
+                    sleep 3
+                  done
+                  docker logs --tail 40 backend-app
+                  docker logs backend-app 2>&1 | grep "Started BackendApplication"
+                '''
+            }
+        }
+    }
+    post {
+        always { sh 'docker logout ${REGISTRY} || true' }
+    }
+}
