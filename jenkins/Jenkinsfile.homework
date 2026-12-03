@@ -1,0 +1,24 @@
+// Homework - Etape 2 : meme pipeline, lu depuis Git (Pipeline script from SCM)
+// Git -> Jenkins -> Checkout -> Maven Compile -> SUCCESS
+pipeline {
+    agent any
+    tools {
+        jdk 'JAVA_HOME'
+        maven 'M2_HOME'
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        stage('Compile') {
+            steps {
+                sh 'mvn -B compile'
+            }
+        }
+    }
+    post {
+        success { echo 'Compilation reussie : SUCCESS' }
+    }
+}
