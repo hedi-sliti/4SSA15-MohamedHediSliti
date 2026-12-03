@@ -9,8 +9,10 @@ command -v curl >/dev/null 2>&1 || apk add --no-cache curl >/dev/null
 docker compose version >/dev/null 2>&1 || apk add --no-cache docker-cli-compose >/dev/null
 
 # 1. Liberer la memoire et le port 8080 : arreter (sans supprimer) les conteneurs des autres projets
-NOTRE_STACK="jenkins sonarqube registry prometheus grafana mysql backend-app gp-mysql gp-backend gp-frontend gp-adminer"
+NOTRE_STACK="devops-toolbox jenkins sonarqube registry prometheus grafana mysql backend-app gp-mysql gp-backend gp-frontend gp-adminer"
+MOI=$(hostname)
 for c in $(docker ps --format '{{.Names}}'); do
+  case "$(docker inspect -f '{{.Id}}' "$c")" in "$MOI"*) continue ;; esac
   case " $NOTRE_STACK " in *" $c "*) ;; *) log "arret du conteneur $c (autre projet)"; docker stop "$c" >/dev/null; echo "$c" >> conteneurs-arretes.txt ;; esac
 done
 
