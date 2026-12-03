@@ -1,0 +1,44 @@
+// Atelier 6 - Integration SonarQube dans un pipeline Jenkins (job : Pipeline-SonarQube)
+pipeline {
+    agent any
+    tools {
+        jdk 'JAVA_HOME'
+        maven 'M2_HOME'
+    }
+    stages {
+        stage('GIT') {
+            steps {
+                git branch: 'main', url: 'https://github.com/hedi-sliti/4SSA15-MohamedHediSliti.git'
+            }
+        }
+        stage('Build') {
+            steps { sh 'mvn -B clean compile' }
+        }
+        stage('Tests') {
+            steps { sh 'mvn -B test' }
+            post {
+                always { junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml' }
+            }
+        }
+        stage('SonarQube') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh 'mvn -B sonar:sonar -Dsonar.projectKey=4SSA15-MohamedHediSliti'
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+        stage('Package') {
+            steps {
+                sh 'mvn -B package -DskipTests'
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
+        }
+    }
+}
