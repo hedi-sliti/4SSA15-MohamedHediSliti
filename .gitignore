@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### DevOps ###
+devops-stack/.env
+devops-stack/secrets/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+*.log

@@ -19,6 +19,11 @@
     </licenses>
     <developers>
         <developer>
+            <name>Mohamed Hedi SLITI</name>
+            <email>mohamedhedi.sliti@esprit.tn</email>
+            <organization>ESPRIT - 4SSA15</organization>
+        </developer>
+        <developer>
             <name>Alaa RAMI</name>
             <email>Alaa.RAMI@esprit.tn</email>
             <organization>ESPRIT</organization>
@@ -32,6 +37,13 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <jacoco.version>0.8.13</jacoco.version>
+        <!-- SonarQube : l'URL et le token sont fournis par Jenkins (withSonarQubeEnv) -->
+        <sonar.projectKey>4SSA15-MohamedHediSliti</sonar.projectKey>
+        <sonar.projectName>Gestion des projets - Mohamed Hedi SLITI (4SSA15)</sonar.projectName>
+        <sonar.host.url>http://localhost:9000</sonar.host.url>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.exclusions>frontend/**,devops-stack/**,docs/**</sonar.exclusions>
     </properties>
     <dependencies>
         <dependency>
@@ -41,6 +53,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <!-- Monitoring (Prometheus / Grafana) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
         <dependency>
@@ -61,6 +84,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Base en memoire pour les tests (pas besoin de MySQL pendant le build Jenkins) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -112,6 +141,27 @@
                                 </path>
                             </annotationProcessorPaths>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Couverture de code pour SonarQube -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
