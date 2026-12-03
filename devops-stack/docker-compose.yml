@@ -1,0 +1,93 @@
+# Stack DevOps locale (Docker Desktop) - Mohamed Hedi SLITI 4SSA15
+#   Jenkins (CI/CD) : http://localhost:8080
+#   SonarQube       : http://localhost:9000
+#   Registre prive  : localhost:5000
+#   Prometheus      : http://localhost:9090
+#   Grafana         : http://localhost:3000
+# Les mots de passe sont dans le fichier .env (non versionne), cree par scripts/stack.sh
+
+name: devops-stack
+
+services:
+  jenkins:
+    build: ./jenkins
+    image: devops-jenkins:lts-jdk21
+    container_name: jenkins
+    user: root                     # acces au socket Docker de l'hote
+    env_file: .env
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      SONAR_WEB_JAVAOPTS: "-Xmx384m -Xms128m"
+      SONAR_CE_JAVAOPTS: "-Xmx384m -Xms128m"
+      SONAR_SEARCH_JAVAOPTS: "-Xmx384m -Xms384m"
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+  registry:
+    build: ./registry
+    image: devops-registry:2
+    container_name: registry
+    ports:
+      - "5000:5000"
+    volumes:
+      - registry_data:/var/lib/registry
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+  prometheus:
+    build: ./prometheus
+    image: devops-prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+  grafana:
+    build: ./grafana
+    image: devops-grafana:latest
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
+  registry_data:
+  grafana_data:
+
+networks:
+  devops-net:
+    name: devops-net

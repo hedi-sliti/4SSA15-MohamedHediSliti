@@ -1,0 +1,161 @@
+jenkins:
+  systemMessage: "Jenkins DevOps - Mohamed Hedi SLITI (4SSA15)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Mohamed Hedi SLITI"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "SonarQube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonar-token"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonar-token"
+              secret: "${SONAR_TOKEN}"
+              description: "Token d'analyse SonarQube"
+          - usernamePassword:
+              scope: GLOBAL
+              id: "registry-credentials"
+              username: "${REGISTRY_USER}"
+              password: "${REGISTRY_PASSWORD}"
+              description: "Registre Docker prive (localhost:5000)"
+
+tool:
+  jdk:
+    installations:
+      - name: "JAVA_HOME"
+        home: "/opt/java/openjdk"
+  maven:
+    installations:
+      - name: "M2_HOME"
+        home: "/usr/share/maven"
+  git:
+    installations:
+      - name: "Default"
+        home: "git"
+
+jobs:
+  - script: |
+      // Atelier 2 - Job Freestyle : declencheur manuel + declencheur a distance (token)
+      freeStyleJob('MonPremierJob') {
+        description('Atelier 2 - premier job Freestyle (script shell, declencheurs, actions post-build)')
+        authenticationToken('hedi')
+        steps {
+          shell("""echo "Bonjour depuis Jenkins - Mohamed Hedi SLITI (4SSA15)"
+      echo "Job : \$JOB_NAME  Build : \$BUILD_NUMBER  ID : \$BUILD_ID"
+      echo "URL : \$BUILD_URL"
+      echo "Workspace : \$WORKSPACE  Noeud : \$NODE_NAME"
+      date > rapport.txt
+      echo "Build \$BUILD_NUMBER OK" >> rapport.txt""")
+        }
+        publishers {
+          archiveArtifacts('rapport.txt')
+        }
+      }
+      // Atelier 2 - declencheur periodique (CRON)
+      freeStyleJob('MonPremierJob-Cron') {
+        description('Atelier 2 - declencheur periodique : un build toutes les 5 minutes')
+        triggers { cron('H/5 * * * *') }
+        steps { shell('echo "Build periodique \$BUILD_NUMBER - \$(date)"') }
+      }
+      // Homework - etape 1 : pipeline saisi directement dans Jenkins (Pipeline script)
+      pipelineJob('Homework-Pipeline-Script') {
+        description('Homework - etape 1 : pipeline saisi dans Jenkins (Checkout + Compile)')
+        definition {
+          cps {
+            sandbox(true)
+            script("""pipeline {
+          agent any
+          tools {
+              jdk 'JAVA_HOME'
+              maven 'M2_HOME'
+          }
+          stages {
+              stage('Checkout') {
+                  steps {
+                      git branch: 'main', url: '${GIT_REPO_URL}'
+                  }
+              }
+              stage('Compile') {
+                  steps {
+                      sh 'mvn -B compile'
+                  }
+              }
+          }
+      }""")
+          }
+        }
+      }
+      // Homework - etape 2 : Jenkinsfile lu depuis Git (Pipeline script from SCM)
+      pipelineJob('Homework-Pipeline-SCM') {
+        description('Homework - etape 2 : Pipeline script from SCM (jenkins/Jenkinsfile.homework)')
+        definition {
+          cpsScm {
+            scm { git { remote { url('${GIT_REPO_URL}') }; branch('*/main') } }
+            scriptPath('jenkins/Jenkinsfile.homework')
+            lightweight(true)
+          }
+        }
+      }
+      // Atelier 3 - Docker Compose (frontend + backend + MySQL) dans un pipeline
+      pipelineJob('Atelier3-Docker-Compose') {
+        description('Atelier 3 - build des images et lancement de la stack avec Docker Compose')
+        definition {
+          cpsScm {
+            scm { git { remote { url('${GIT_REPO_URL}') }; branch('*/main') } }
+            scriptPath('jenkins/Jenkinsfile.atelier3')
+            lightweight(true)
+          }
+        }
+      }
+      // Atelier 4 - Pipeline CD (backend-app + mysql, registre prive)
+      pipelineJob('Atelier4-Pipeline-CD') {
+        description('Atelier 4 - Build & Test, Docker Build/Push, deploiement MySQL et backend-app, verification')
+        definition {
+          cpsScm {
+            scm { git { remote { url('${GIT_REPO_URL}') }; branch('*/main') } }
+            scriptPath('jenkins/Jenkinsfile.atelier4')
+            lightweight(true)
+          }
+        }
+      }
+      // Atelier 6 - Pipeline SonarQube + Quality Gate
+      pipelineJob('Pipeline-SonarQube') {
+        description('Atelier 6 - GIT, Build, Tests, SonarQube, Quality Gate, Package')
+        definition {
+          cpsScm {
+            scm { git { remote { url('${GIT_REPO_URL}') }; branch('*/main') } }
+            scriptPath('jenkins/Jenkinsfile.atelier6')
+            lightweight(true)
+          }
+        }
+      }
+      // Projet DevOps - chaine complete (Jenkinsfile a la racine du projet Spring Boot)
+      pipelineJob('Projet-DevOps-4SSA15') {
+        description('Projet DevOps - chaine complete CI/CD + monitoring')
+        definition {
+          cpsScm {
+            scm { git { remote { url('${GIT_REPO_URL}') }; branch('*/main') } }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

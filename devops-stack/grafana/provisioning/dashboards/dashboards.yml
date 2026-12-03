@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: devops
+    folder: DevOps 4SSA15
+    type: file
+    options:
+      path: /etc/grafana/dashboards

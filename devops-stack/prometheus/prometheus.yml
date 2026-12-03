@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Application Spring Boot deployee par le pipeline du projet (docker compose)
+  - job_name: gestion-projets-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['gp-backend:8080']
+        labels:
+          deploiement: docker-compose
+
+  # Application deployee par le pipeline CD de l'atelier 4
+  - job_name: backend-app
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['backend-app:8080']
+        labels:
+          deploiement: atelier4
+
+  # Jenkins (plugin Prometheus)
+  - job_name: jenkins
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: ['jenkins:8080']
