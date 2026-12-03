@@ -1,0 +1,7 @@
+.git
+frontend
+devops-stack
+docs
+jenkins
+*.md
+!target/*.jar

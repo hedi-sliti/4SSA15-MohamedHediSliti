@@ -1,0 +1,83 @@
+# Atelier 3 - Docker & Livraison continue
+# Application complete : Frontend (Angular/Nginx) + Backend (Spring Boot) + Base de donnees (MySQL)
+#   - le backend demarre apres la base (depends_on + healthcheck)
+#   - le frontend demarre apres le backend (depends_on)
+#   - la base a un volume persistant (mysql_data)
+#   - les services communiquent via un reseau Docker dedie (app-net)
+# Lancement : mvn clean package -DskipTests   puis   docker compose up -d --build
+
+name: gestion-projets
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: gp-mysql
+    command: --innodb-buffer-pool-size=64M --performance-schema=OFF
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: gestion_projets_db
+      MYSQL_USER: devops
+      MYSQL_PASSWORD: devops123
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mohamedhedisliti-4ssa15-gestionprojets-backend:latest
+    container_name: gp-backend
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/gestion_projets_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    ports:
+      - "8089:8080"
+    networks:
+      - app-net
+      - devops-net   # pour que Prometheus (stack DevOps) puisse lire /actuator/prometheus
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    image: mohamedhedisliti-4ssa15-gestionprojets-frontend:latest
+    container_name: gp-frontend
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  adminer:
+    image: adminer:latest
+    container_name: gp-adminer
+    depends_on:
+      - mysql-db
+    ports:
+      - "8082:8080"
+    networks:
+      - app-net
+
+volumes:
+  mysql_data:
+
+networks:
+  app-net:
+    name: app-net
+    driver: bridge
+  devops-net:
+    external: true   # cree par devops-stack (Jenkins, SonarQube, registre, Prometheus, Grafana)
