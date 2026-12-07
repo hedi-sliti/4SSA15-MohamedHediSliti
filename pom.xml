@@ -144,6 +144,12 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Analyse SonarQube : permet la commande "mvn sonar:sonar" -->
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>5.1.0.4751</version>
+            </plugin>
             <!-- Couverture de code pour SonarQube -->
             <plugin>
                 <groupId>org.jacoco</groupId>
