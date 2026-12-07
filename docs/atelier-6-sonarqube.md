@@ -38,7 +38,21 @@ La couverture vient de **JaCoCo** (rapport XML généré pendant `mvn test`).
 
 ## Partie 5 — Interprétation des résultats
 
-RESULTATS_SONAR
+Analyse du 07/12/2026 (build #3 du job `Pipeline-SonarQube`, 645 lignes de code, 23 tests) :
+
+| Question | Résultat |
+|---|---|
+| 1. Statut du Quality Gate | **Passed** (Quality Gate « Sonar way » : 0 nouvelle issue) |
+| 2. Bugs (fiabilité) | **0** — note A |
+| 3. Vulnérabilités (sécurité) | **12** — note D : 4 × `java:S5122` (`@CrossOrigin("*")` : CORS ouvert à tous) et 8 × `java:S4684` (les contrôleurs reçoivent directement les entités JPA au lieu de DTO) |
+| 4. Code Smells (maintenabilité) | **0** — note A |
+| 5. Couverture | **50,0 %** (70 lignes à couvrir ; tests unitaires Mockito sur les 4 services, contrôleurs non testés) |
+| 6. Duplications | **0,0 %** |
+| 7. Dette technique | **0 min** de dette de maintenabilité ; l'effort estimé pour corriger les 12 problèmes de sécurité est de **2 j 1 h** |
+
+**Interprétation :** le Quality Gate passe parce qu'il ne regarde que le *nouveau code* (aucune nouvelle issue).
+Les 12 vulnérabilités viennent du code fourni : il faudrait limiter CORS à l'URL du frontend et utiliser des DTO
+dans les contrôleurs. Pour augmenter la couverture, il faudrait ajouter des tests `@WebMvcTest` sur les contrôleurs.
 
 ## Captures
 

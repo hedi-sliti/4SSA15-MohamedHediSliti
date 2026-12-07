@@ -30,6 +30,8 @@ services:
     container_name: sonarqube
     environment:
       SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      # webhook vers Jenkins sur le reseau Docker prive (adresse 172.x) : necessaire pour waitForQualityGate
+      SONAR_VALIDATEWEBHOOKS: "false"
       SONAR_WEB_JAVAOPTS: "-Xmx384m -Xms128m"
       SONAR_CE_JAVAOPTS: "-Xmx384m -Xms128m"
       SONAR_SEARCH_JAVAOPTS: "-Xmx384m -Xms384m"
