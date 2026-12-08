@@ -48,4 +48,16 @@ docker compose down          # arrêter la stack (le volume est conservé)
 
 `Checkout → Build Maven → Docker Compose Build → Docker Compose Up → Vérification (docker compose ps + logs)`
 
-Captures : `captures/atelier3-*.png`
+## Résultat (08/12/2026)
+
+Build **#2 : SUCCESS** (≈ 6 min). Les 4 conteneurs tournent : `gp-frontend` (:4200), `gp-backend` (:8089, healthy), `gp-mysql` (healthy, volume `mysql_data`), `gp-adminer` (:8082).
+Test de bout en bout : ajout de l'entreprise « ESPRIT » depuis le frontend → visible via l'API `GET /entreprise/all` → donc enregistrée dans MySQL.
+(Le build #1 avait échoué le 07/12 : le moteur Docker du poste avait saturé pendant le `npm ci` du frontend.)
+
+| Capture | Contenu |
+|---|---|
+| ![](captures/atelier3-1-stage-view.png) | Stage View Jenkins (build #2 vert) |
+| ![](captures/atelier3-5-docker-compose-ps.png) | `docker compose ps` dans la console Jenkins |
+| ![](captures/atelier3-4-console-success.png) | Fin de la console : `Finished: SUCCESS` |
+| ![](captures/atelier3-2-frontend-crud.png) | Frontend Angular (http://localhost:4200) : entreprise ajoutée |
+| ![](captures/atelier3-3-api-backend.png) | API Spring Boot (http://localhost:8089/entreprise/all) |

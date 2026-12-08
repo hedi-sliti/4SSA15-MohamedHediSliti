@@ -24,3 +24,15 @@
 
 Dashboard « Spring Boot - Gestion des projets (4SSA15) » : état UP/DOWN des applications et de Jenkins,
 requêtes HTTP/s, temps de réponse, mémoire JVM, CPU, connexions JDBC, builds Jenkins.
+
+## Résultat (08/12/2026)
+
+Job Jenkins `Projet-DevOps-4SSA15` build **#1 : SUCCESS** (≈ 9 min) : Checkout → `mvn clean install` (23 tests + JaCoCo) → SonarQube → Quality Gate OK → Package → Docker Build → Docker Push (registre privé `localhost:5000`) → Docker Compose → Vérification → Monitoring.
+
+| Capture | Contenu |
+|---|---|
+| ![](captures/projet-1-pipeline-stage-view.png) | Stage View : tous les stages verts |
+| ![](captures/projet-2-prometheus-targets.png) | Prometheus : cibles `gp-backend` et `jenkins` UP |
+| ![](captures/projet-3-grafana-dashboard.png) | Dashboard Grafana « Spring Boot - Gestion des projets » |
+
+Remarque : la cible `backend-app` (déployée par l'atelier 4) apparaît DOWN uniquement parce que ce conteneur a été arrêté pour libérer de la mémoire ; `docker start mysql backend-app` la remet UP.
