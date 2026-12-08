@@ -36,3 +36,14 @@ Job Jenkins `Projet-DevOps-4SSA15` build **#1 : SUCCESS** (≈ 9 min) : Checkout
 | ![](captures/projet-3-grafana-dashboard.png) | Dashboard Grafana « Spring Boot - Gestion des projets » |
 
 Remarque : la cible `backend-app` (déployée par l'atelier 4) apparaît DOWN uniquement parce que ce conteneur a été arrêté pour libérer de la mémoire ; `docker start mysql backend-app` la remet UP.
+
+## Orchestration Kubernetes (Minikube)
+
+Conformément à l'architecture du projet (Kubernetes + Minikube), l'application est aussi déployée sur un cluster **Minikube** à partir des manifestes du dossier `k8s-app/` (namespace `devops`) : MySQL (Secret, ConfigMap, PV/PVC, Deployment `Recreate`, Service ClusterIP), backend Spring Boot (2 réplicas, initContainer d'attente de MySQL, Service NodePort 30081) et frontend Angular/Nginx (2 réplicas, ConfigMap Nginx, Service NodePort 30080). Les images sont celles construites par le pipeline (`minikube image load`).
+
+Détails, commandes, captures et observations : [kubernetes.md](kubernetes.md).
+
+| Capture | Contenu |
+|---|---|
+| ![](captures/k8s-2-get-all.png) | `kubectl get all -n devops` : tous les Pods Running |
+| ![](captures/k8s-3-app-angular-30080.png) | Application sur Kubernetes (http://localhost:30080) |

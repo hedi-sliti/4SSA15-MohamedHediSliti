@@ -1,0 +1,19 @@
+# Configuration Nginx du frontend : les appels /api/... sont envoyes au Service spring-backend (DNS interne)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx
+  namespace: devops
+data:
+  default.conf: |
+    server {
+      listen 4200;
+      root /usr/share/nginx/html;
+      index index.html;
+      location /api/ {
+        proxy_pass http://spring-backend:8080/;
+      }
+      location / {
+        try_files $uri $uri/ /index.html;
+      }
+    }
